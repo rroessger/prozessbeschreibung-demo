@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-srrdAeLHFrr2Z5NmlmHU3jNG0Jsk/mLt/p2T/1GXDAg=' 'sha256-KuHldwGRU2EvPwAFVbsqAkAmdJNk+jzuaNYh+MgYWSw='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Interaktive Demo: Stichpunkte einer Fachkraft werden erfasst, geprüft und als Entwurf einer Arbeitsanweisung beschrieben, dazu Risikobewertung und Rechnung zur Einführung. Alle Fälle sind erfunden, die KI-Schritte sind regelbasiert simuliert.">
+<link rel="icon" href="data:,">
+<title>Von Stichpunkten zur Arbeitsanweisung | Demo</title>
+<style>
+:root{
+  --g900:#04342C;--g800:#085041;--g600:#0F6E56;--g400:#1D9E75;--g200:#9FE1CB;--g100:#C9EEDF;--g50:#E1F5EE;
+  --t900:#1C1C1A;--t800:#2C2C2A;--t700:#444441;--t500:#5F5E5A;--t400:#888780;--t200:#D3D1C7;--t100:#F1EFE8;
+  --a50:#FAEEDA;--a200:#F0C98A;--a800:#633806;
+  --r50:#F8E3DE;--r200:#E7B2A5;--r800:#7A2618;
+  --bg:#FBFAF7;--card:#FFFFFF;--radius:10px;
+  --font:system-ui,-apple-system,"Segoe UI",Calibri,Roboto,Arial,sans-serif;
+  --mono:ui-monospace,Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--t800);font:16px/1.55 var(--font)}
+a{color:var(--g800)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,main:focus-visible{outline:3px solid var(--g400);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header.top{background:var(--g900);color:#fff;padding:22px 0 18px}
+header.top h1{margin:0 0 4px;font-size:clamp(1.35rem,3.2vw,1.9rem);line-height:1.25}
+header.top p{margin:0;color:var(--g100);font-size:.95rem}
+.simbadge{display:inline-block;background:var(--a50);color:var(--a800);border:1px solid var(--a200);border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:600;letter-spacing:.02em;vertical-align:middle}
+header.top .simbadge{margin-top:10px}
+nav.progress{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--t200)}
+nav.progress ol{list-style:none;margin:0 auto;padding:8px 16px;display:flex;gap:4px;max-width:1000px;overflow-x:auto;scrollbar-width:thin}
+nav.progress li{flex:1 0 auto}
+nav.progress button{width:100%;border:0;background:var(--t100);color:var(--t700);padding:6px 10px;border-radius:6px;font:600 .8rem/1.2 var(--font);cursor:pointer;white-space:nowrap}
+nav.progress button[aria-current="step"]{background:var(--g800);color:#fff}
+nav.progress button.done{background:var(--g100);color:var(--g900)}
+nav.progress button:disabled{cursor:default;opacity:.6}
+main{padding:22px 0 40px}
+main:focus{outline:none}
+h2{font-size:1.4rem;color:var(--g900);margin:0 0 6px;line-height:1.3}
+h3{font-size:1.05rem;color:var(--g900);margin:0 0 8px}
+.lead{color:var(--t700);margin:0 0 18px;max-width:72ch}
+.card{background:var(--card);border:1px solid var(--t200);border-radius:var(--radius);padding:16px 18px;margin:0 0 14px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
+.case{display:flex;flex-direction:column;text-align:left;border:2px solid var(--t200);background:#fff;border-radius:var(--radius);padding:14px;cursor:pointer;font:inherit;color:inherit;height:100%;width:100%}
+.case:hover{border-color:var(--g400)}
+.case[aria-pressed="true"]{border-color:var(--g800);background:var(--g50)}
+.case .tag{font-size:.75rem;font-weight:700;color:var(--g600);text-transform:uppercase;letter-spacing:.04em}
+.case strong{display:block;margin:4px 0 6px;color:var(--g900)}
+.case span.d{font-size:.9rem;color:var(--t700)}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px;color:var(--t800)}
+input[type=number],textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--t400);border-radius:6px;background:#fff;color:var(--t900)}
+textarea{min-height:150px;resize:vertical}
+.hint{font-size:.85rem;color:var(--t500);margin:6px 0 0}
+.panel{border-radius:var(--radius);padding:14px 16px;margin:0 0 14px;min-width:0}
+.panel h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel.ki{background:var(--a50);border:1px dashed var(--a200)}
+.panel.ki h3{color:var(--a800)}
+.panel.lean{background:var(--g50);border:1px solid var(--g100)}
+.panel.mensch{background:#fff;border:1px solid var(--t200);border-left:5px solid var(--g800)}
+.panel.warn{background:var(--r50);border:1px solid var(--r200);color:var(--r800)}
+.rule{font-family:var(--mono);font-size:.8rem;background:#fff;border:1px solid var(--a200);border-radius:4px;padding:1px 6px;color:var(--a800);word-break:break-word}
+.mail{white-space:pre-wrap;background:#fff;border:1px solid var(--t200);border-radius:8px;padding:12px 14px;font-size:.95rem;line-height:1.8}
+mark.hl{background:#FBE3B0;color:var(--t900);border-radius:3px;padding:1px 2px;box-shadow:inset 0 -2px 0 var(--a200)}
+mark.hl small{font-size:.66rem;font-weight:700;color:var(--a800);margin-left:4px;text-transform:uppercase;letter-spacing:.03em}
+mark.hl.pb{background:var(--r50);box-shadow:inset 0 -2px 0 var(--r200)}
+mark.hl.pb small{color:var(--r800)}
+table{border-collapse:collapse;width:100%}
+.ft th,.ft td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--a200);vertical-align:top;font-size:.9rem}
+.ft thead th{font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--a800)}
+.ft tr:last-child td{border-bottom:0}
+@media (max-width:560px){.ft .tr{display:none}}
+.ok,.nf{display:inline-block;border-radius:999px;padding:0 8px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.ok{background:var(--g100);color:var(--g900)}
+.nf{background:var(--r50);color:var(--r800);border:1px solid var(--r200)}
+.pfl{font-size:.72rem;color:var(--t500);display:block}
+.tile{background:#fff;border:1px solid var(--t200);border-radius:var(--radius);padding:12px}
+.tile .l{font-size:.8rem;color:var(--t500);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
+.tile .v{font-size:1.35rem;font-weight:700;color:var(--g900);line-height:1.25;margin:2px 0 4px}
+.tile .r{font-size:.84rem;color:var(--t700)}
+.ampel{display:flex;gap:14px;align-items:flex-start;border-radius:var(--radius);padding:14px 16px;margin:0 0 14px;border:1px solid}
+.ampel .dot{flex:0 0 auto;width:22px;height:22px;border-radius:50%;margin-top:3px;border:2px solid rgba(0,0,0,.25)}
+.ampel h3{margin:0 0 4px}
+.ampel.gruen{background:var(--g50);border-color:var(--g200)}.ampel.gruen .dot{background:#1D9E75}
+.ampel.gelb{background:var(--a50);border-color:var(--a200)}.ampel.gelb .dot{background:#E8A33A}.ampel.gelb h3{color:var(--a800)}
+.ampel.rot{background:var(--r50);border-color:var(--r200)}.ampel.rot .dot{background:#C2462E}.ampel.rot h3{color:var(--r800)}
+.entwurf{background:#fff;border:1px solid var(--t200);border-radius:8px;padding:12px 14px;font-size:.92rem;white-space:pre-wrap}
+dl.kv{display:grid;grid-template-columns:minmax(120px,26%) 1fr;gap:8px 12px;margin:0;font-size:.92rem}
+dl.kv dt{color:var(--t500);font-weight:600}
+dl.kv dd{margin:0;color:var(--t900);word-break:break-word}
+dl.kv dd ol,dl.kv dd ul{margin:0;padding-left:20px}
+dl.kv dd li{margin:2px 0}
+@media (max-width:560px){dl.kv{grid-template-columns:1fr;gap:2px}dl.kv dd{margin-bottom:8px}}
+.status{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700;background:var(--a50);color:var(--a800);border:1px solid var(--a200)}
+.status.frei{background:var(--g800);color:#fff;border-color:var(--g800)}
+.navbtns{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{font:600 1rem var(--font);border-radius:8px;padding:10px 18px;cursor:pointer;border:2px solid var(--g800);background:var(--g800);color:#fff}
+.btn.sec{background:#fff;color:var(--g800)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.scroll{overflow-x:auto}
+.chip{display:inline-block;border-radius:6px;padding:2px 8px;font-size:.8rem;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.chip.t1{background:var(--g100);color:var(--g900);border-color:var(--g200)}
+.chip.t2{background:#F6D9A0;color:var(--a800);border-color:var(--a200)}
+.chip.t3{background:var(--r50);color:var(--r800);border-color:var(--r200)}
+.uc h3{margin-bottom:2px}
+.uc .art{font-size:.8rem;color:var(--t500);margin:0 0 8px}
+.uc .row{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:start;padding:6px 0;border-top:1px solid var(--t100);font-size:.88rem}
+.uc .row .s{color:var(--t700)}
+@media (max-width:480px){.uc .row{grid-template-columns:1fr}}
+.reco{border-radius:var(--radius);padding:14px 16px;background:var(--g900);color:#fff}
+.reco b{color:var(--g200)}
+.bausteine{counter-reset:b;list-style:none;margin:0;padding:0}
+.bausteine li{counter-increment:b}
+.bausteine h3::before{content:counter(b) ". "}
+.calc label.f{margin-top:12px}
+.calc .row{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:end}
+.calc .row .bsp{font-size:.78rem;color:var(--a800);background:var(--a50);border:1px solid var(--a200);border-radius:999px;padding:0 8px;font-weight:700;white-space:nowrap}
+.calc table th,.calc table td{padding:6px 6px;border-bottom:1px solid var(--t200);text-align:left;font-size:.9rem;vertical-align:top}
+.calc table thead th{font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--t500)}
+.calc table td.n,.calc table th.n{text-align:right;white-space:nowrap}
+.calc table thead th.n{white-space:normal}
+.panel.hinw{background:var(--a50);border:1px solid var(--a200);color:var(--a800)}
+details.rules{background:#fff;border:1px solid var(--t200);border-left:5px solid var(--a200);border-radius:var(--radius);padding:10px 16px;margin:0 0 14px}
+details.rules summary{cursor:pointer;font-weight:700;color:var(--a800)}
+details.rules[open] summary{margin-bottom:8px}
+details.rules h4{margin:12px 0 4px;font-size:.92rem;color:var(--g900)}
+details.rules ul,details.rules ol{margin:4px 0;padding-left:20px;font-size:.9rem}
+details.rules table{font-size:.86rem}
+details.rules td,details.rules th{border-bottom:1px solid var(--t100);padding:4px 6px;text-align:left;vertical-align:top}
+details.about{background:#fff;border:1px solid var(--t200);border-radius:var(--radius);padding:12px 16px;margin:0 0 14px}
+details.about summary{cursor:pointer;font-weight:700;color:var(--g900)}
+.note{font-size:.85rem;color:var(--t500);font-style:italic}
+footer{border-top:1px solid var(--t200);padding:18px 0 28px;font-size:.85rem;color:var(--t500)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{nav.progress,.navbtns{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Von Stichpunkten zur Arbeitsanweisung</h1>
+    <p>Interaktive Demo von René Rößger: Wissen aus Stichpunkten erfassen, prüfen, als Entwurf beschreiben und die Einführung angehen</p>
+    <span class="simbadge">Simulation: erfundene Fälle, KI-Schritte regelbasiert</span>
+  </div>
+</header>
+<nav class="progress" aria-label="Fortschritt"><ol id="progress"></ol></nav>
+<main class="wrap" id="main" tabindex="-1"><noscript><p>Diese Demo braucht JavaScript. Es werden keine Daten übertragen.</p></noscript></main>
+<footer>
+  <div class="wrap">
+    René Rößger, Chemnitz. Erstellt im Dezember 2026 für die Bewerbung bei der Meeraner Dampfkesselbau GmbH. Alle Fälle sind erfunden und beschreiben keine internen Abläufe des Unternehmens.
+    Keine Cookies, kein Tracking, Ihre Eingaben bleiben in diesem Browserfenster. Code: <a id="repoLink" href="#">GitHub</a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   Inhalte, Regeln und Schwellenwerte.
+   Die Logik liest nur diese Konstanten. Die aufklappbaren Blöcke
+   "So entscheidet die Demo" werden aus denselben Konstanten erzeugt.
+   ============================================================ */
+const REPO_URL = "https://github.com/rroessger/prozessbeschreibung-demo";
+const FIRMA = "Beispiel Behälterbau GmbH (fiktiv)";
+
+/* Drei erfundene Fälle. Der Text ist im Textfeld änderbar. */
+const CASES = {
+  vollstaendig: {
+    tag: "Vollständig", titel: "Wareneingang Blech prüfen und freigeben",
+    kurz: "Stichpunkte einer Fachkraft aus dem Lager, alle Angaben vorhanden.",
+    text: [
+      "Wenn eine Lieferung eintrifft: Lager vergleicht Lieferschein und Bestellung",
+      "Dann Prüfung, ob ein Werkstoffzeugnis beiliegt",
+      "Danach Sichtprüfung auf Beschädigung und Kontrolle der Abmessungen",
+      "Bei Abweichung Meldung an den Einkauf, sonst Lagerplatz zuweisen und im Lagersystem buchen",
+      "Ergebnis: Ware freigegeben, Wareneingangsbeleg"
+    ].join("\n")
+  },
+  lueckenhaft: {
+    tag: "Lückenhaft", titel: "Angebot kalkulieren",
+    kurz: "Ein einziger Satz, vieles fehlt.",
+    text: "Anfrage kommt rein, ich schaue in alte Angebote, rechne grob und dann schaut jemand drüber."
+  },
+  ungeeignet: {
+    tag: "Ungeeignet", titel: "Notiz zu einem Kunden",
+    kurz: "Enthält Angaben zu einer Person und zum Zahlungsverhalten.",
+    text: [
+      "Herr Beispielmann vom Kunden Beispielkunde (fiktiv), erreichbar unter 0371 5550123.",
+      "Zahlt oft erst nach der zweiten Mahnung, Zahlungsmoral eher schlecht.",
+      "Bei neuer Bestellung Vorkasse verlangen."
+    ].join("\n")
+  }
+};
+
+/* Schritt 1: Wortregeln. "woerter" gelten als ganze Wörter (bei "endung" mit s, n, e oder en am Ende),
+   "kerne" treffen jedes Wort, das den Wortteil enthält. Groß- und Kleinschreibung ist egal. */
+const REGELN = {
+  ausloeser:   { name: "Auslöser",       woerter: ["wenn", "sobald", "bei Eingang"] },
+  reihenfolge: { name: "Reihenfolge",    woerter: ["dann", "danach", "anschließend", "zuerst"], zaehlt: ["dann", "danach", "anschließend"] },
+  rolle:       { name: "Rolle",          woerter: ["Lager", "Einkauf", "Vertrieb", "Chef", "Leitung", "Qualität", "Fertigung"], endung: true },
+  dokument:    { name: "Dokument oder System", woerter: ["ERP"], kerne: ["lieferschein", "bestellung", "zeugnis", "beleg", "lagersystem"] },
+  ergebnis:    { name: "Ergebnis",       kerne: ["ergebnis", "freigegeben", "beleg"] },
+  ausnahme:    { name: "Ausnahme",       woerter: ["bei Abweichung", "falls", "sonst"] }
+};
+const KURZ = { ausloeser: "Auslöser", reihenfolge: "Reihenfolge", rolle: "Rolle", dokument: "Dokument", ergebnis: "Ergebnis", ausnahme: "Ausnahme", pb: "Personenbezug" };
+
+/* Pflichtfelder: fünf, jeweils gefunden oder nicht gefunden */
+const PFLICHT = ["ausloeser", "rolle", "schritte", "ergebnis", "ausnahme"];
+const FELD = { ausloeser: "Auslöser", rolle: "Rolle", schritte: "Schritte", ergebnis: "Ergebnis oder Dokument", ausnahme: "Ausnahme" };
+const SCHRITTE_MIN = 3;
+
+/* Schritt 2: Personenbezug. Ein Treffer stoppt die Verarbeitung. */
+const PERSONENBEZUG = [
+  { id: "name", name: "Anrede und Name", beispiel: "„Herr Beispielmann“",
+    re: /(?<![\p{L}])(?:Herr|Frau)\s+(?:(?:Dr|Prof)\.\s+)?\p{Lu}\p{L}+/gu },
+  { id: "telefon", name: "Telefonnummer", beispiel: "„0371 5550123“",
+    re: /(?<![\d.,])(?:\+49|0049|\(?0\d{2,5}\)?)[\s\/-]?\d{3,}(?:[\s-]?\d{2,})*/g },
+  { id: "email", name: "E-Mail-Adresse", beispiel: "„name@beispiel.example“",
+    re: /[\p{L}\d._%+-]+@[\p{L}\d.-]+\.\p{L}{2,}/gu },
+  { id: "zahlung", name: "Zahlungsverhalten", beispiel: "„Zahlungsmoral“, „Mahnung“",
+    re: /\p{L}*(?:zahlungsmoral|zahlungsverhalten|zahlungsverzug|zahlungsausfall|mahnung|säumig)\p{L}*|zahlt\s+(?:oft\s+|immer\s+|meist\s+)?(?:spät|schlecht|nie|unpünktlich|erst)/giu }
+];
+const DATENKLASSEN = [
+  { k: "A", text: "öffentlich" },
+  { k: "B", text: "intern" },
+  { k: "C", text: "personenbezogen oder vertraulich" }
+];
+
+const Q = { VOLLST_MIN: 0.8 };   // darunter: Rückfragen an die Fachkraft
+const ENTSCHEIDUNG = {
+  stopp: { ampel: "rot", titel: "Stopp, keine Verarbeitung in dieser Demo (Datenklasse C)" },
+  rueckfrage: { ampel: "gelb", titel: "Rückfragen an die Fachkraft" },
+  weiter: { ampel: "gruen", titel: "Weiter zur Beschreibung (Entwurf)" }
+};
+const RUECKFRAGEN = {
+  ausloeser: "Was löst den Ablauf aus? Zum Beispiel: Wenn eine Lieferung eintrifft.",
+  rolle: "Wer führt den Ablauf durch? Zum Beispiel Lager, Einkauf oder Qualität.",
+  schritte: "Welche Schritte folgen nacheinander? Bitte mindestens drei, zum Beispiel mit „dann“ und „danach“.",
+  ergebnis: "Was ist das Ergebnis, und welches Dokument oder System wird dabei genutzt oder erzeugt?",
+  ausnahme: "Was passiert bei Abweichungen oder in Sonderfällen? Zum Beispiel: Bei Abweichung Meldung an den Einkauf."
+};
+
+/* Schritt 3: festes Format der Beschreibung */
+const BESCHREIBUNG_FELDER = ["Titel", "Zweck", "Geltungsbereich", "Verantwortlich", "Auslöser", "Ablauf (nummeriert)", "Ausnahmen", "Dokumente und Systeme", "Checkliste", "Version", "Status"];
+const VERSION = { entwurf: "0.1", frei: "1.0" };
+
+/* Schritt 4: Bewertung der drei Ansätze. Stufen 1 gering, 2 mittel, 3 hoch. Alle Einschätzungen sind Hypothesen. */
+const STUFE = ["", "gering", "mittel", "hoch"];
+const ANSAETZE = [
+  { titel: "Sprachmodell erstellt den Entwurf aus Stichpunkten, die Fachkraft prüft", art: "KI: Sprachmodell als Entwurfshilfe (Schritt 3)",
+    nutzen:  { s: 3, satz: "Aus unterschiedlich formulierten Stichpunkten entsteht ein einheitlicher Entwurf, auch wenn keine feste Regel passt." },
+    aufwand: { s: 2, satz: "Die Technik ist verfügbar. Aufwand steckt in Vorlage, Testfällen, Prüfschritt und Ablage der Dokumente." },
+    risiko:  { s: 2, satz: "Das Modell kann Schritte erfinden oder weglassen. Darum prüft die Fachkraft jede Zeile und gibt frei." },
+    daten:   { k: "B", ton: 2, satz: "Stichpunkte aus dem Betrieb sind intern. Angaben zu Personen (Klasse C) gehören nicht hinein. Lokale Verarbeitung oder Vertrag mit dem Anbieter prüfen." },
+    kivo:    { stufe: "begrenzt", ton: 2, satz: "Interner Assistent, der Texte vorbereitet. Hinweispflichten und KI-Kompetenz der Nutzer beachten, Einordnung im Einzelfall prüfen." } },
+  { titel: "Vorlage und feste Regeln ohne KI", art: "Digitalisierung, KI nicht nötig (Schritt 1 bis 3)",
+    nutzen:  { s: 2, satz: "Ein festes Format und feste Prüffragen sorgen dafür, dass jede Beschreibung dieselben Felder hat." },
+    aufwand: { s: 1, satz: "Vorlage in Textverarbeitung oder Formular, kein Training, kein Sprachmodell." },
+    risiko:  { s: 1, satz: "Die Regeln sind nachvollziehbar, die Fachkraft schreibt selbst, es entsteht kein erfundener Inhalt." },
+    daten:   { k: "B", ton: 1, satz: "Die Daten bleiben im eigenen System, es gibt keine Weitergabe an Dritte." },
+    kivo:    { stufe: "nicht betroffen", ton: 1, satz: "Feste, von Menschen gesetzte Regeln sind in der Regel kein KI-System im Sinne der Verordnung. Im Einzelfall prüfen." } },
+  { titel: "Aufnahme und Transkription von Gesprächen", art: "KI: Spracherkennung und Sprachmodell",
+    nutzen:  { s: 3, satz: "Erfahrene Fachkräfte erzählen, statt zu schreiben. Das kann Wissen erfassen, das sonst nur im Kopf steckt." },
+    aufwand: { s: 3, satz: "Aufnahmetechnik, Transkription, Nachbearbeitung und klare Regeln, wer was aufnehmen darf." },
+    risiko:  { s: 3, satz: "Gespräche enthalten schnell Angaben zu Personen und Nebenbemerkungen. Falsch verstandene Fachbegriffe verfälschen den Inhalt." },
+    daten:   { k: "C", ton: 3, satz: "Stimme und Gesprächsinhalte sind personenbezogen. Einwilligung, Zweckbindung und Löschfristen klären." },
+    kivo:    { stufe: "begrenzt", ton: 2, satz: "Hinweispflichten und KI-Kompetenz beachten. Mitbestimmung klären, falls ein Betriebsrat besteht." } }
+];
+const LESART = "Erst Vorlage und feste Regeln (Ansatz 2), dann die Entwurfshilfe mit Sprachmodell (Ansatz 1) in einem Pilot mit Stichpunkten ohne Personenbezug. Die Gesprächsaufnahme (Ansatz 3) erst, wenn Einwilligung und Mitbestimmung geklärt sind.";
+
+/* Schritt 5: Einführung. Startwerte sind Beispielannahmen. */
+const BAUSTEINE = [
+  { titel: "Erklären", text: "Was die Entwurfshilfe tut und was nicht. Wie gute Stichpunkte aussehen, was nicht hineingehört (Angaben zu Personen, Datenklasse C) und warum die Fachkraft jede Beschreibung prüft und freigibt." },
+  { titel: "Gemeinsam üben", text: "Eine echte Beschreibung gemeinsam aus Stichpunkten bauen: erfassen, Rückfragen beantworten, Entwurf prüfen, korrigieren, freigeben. Fehler im Entwurf sind dabei ausdrücklich gewollt." },
+  { titel: "Selbst anwenden", text: "Jede Fachkraft beschreibt einen eigenen Ablauf. Eine zweite Person liest gegen und gibt Rückmeldung. Für Fragen gibt es eine feste Ansprechperson." }
+];
+const RUECKMELDUNG = "Nach zwei Wochen ein kurzes Gespräch mit allen Beteiligten: Was hat geholfen, wo war der Entwurf falsch oder unbrauchbar, welche Regel oder Vorlage wird geändert? Die Änderungen fließen in Vorlage und Regeln ein, danach folgt die nächste Gruppe.";
+const PFLEGE = "Beschreibungen veralten. Jede Beschreibung erhält eine verantwortliche Person und einen Prüftermin (zum Beispiel einmal im Jahr). Änderungen laufen über eine neue Version und eine neue Freigabe.";
+const EIN_START = { n: 20, a: 90, b: 60, p: 20 };
+const EIN_MAX = 999;
+const EIN_FELDER = [
+  { k: "n", label: "Anzahl der Prozesse, die beschrieben werden sollen", einheit: "Stück" },
+  { k: "a", label: "Minuten je Beschreibung ohne Entwurfshilfe", einheit: "Minuten" },
+  { k: "b", label: "Minuten je Beschreibung mit Entwurfshilfe, inklusive Prüfung", einheit: "Minuten" },
+  { k: "p", label: "Pflege je Beschreibung und Jahr (Prüfen, Anpassen, Freigeben)", einheit: "Minuten" }
+];
+
+/* ============================================================
+   Zustand. Nichts wird gespeichert, alles liegt nur im Speicher dieses Fensters.
+   ============================================================ */
+const S = {
+  screen: 0,
+  caseId: null, text: "",
+  ev: null, q: null, stale: false,
+  freigegeben: false,
+  ein: Object.assign({}, EIN_START)
+};
+
+/* ============================================================
+   Hilfen
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+const fmt = n => (Math.round(n * 10) / 10).toLocaleString("de-DE");
+const pct = n => Math.round(n * 100) + " %";
+const pad = n => String(n).padStart(2, "0");
+const heuteText = () => { const d = new Date(); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
+const uniq = a => [...new Set(a)];
+const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const caseTitel = () => (CASES[S.caseId] || {}).titel || "Ablauf";
+
+/* Aus einer Regel wird der reguläre Ausdruck gebaut. */
+const LB = "(?<![\\p{L}])";
+function regelRe(r) {
+  const teile = [];
+  if (r.woerter) teile.push(LB + "(?:" + r.woerter.map(w => reEsc(w).replace(/ /g, "\\s+")).join("|") + ")" + (r.endung ? "(?:s|n|en|e)?" : "") + "(?!\\p{L})");
+  if (r.kerne) teile.push("\\p{L}*(?:" + r.kerne.map(reEsc).join("|") + ")\\p{L}*");
+  return new RegExp(teile.join("|"), "giu");
+}
+const RE = Object.fromEntries(Object.entries(REGELN).map(([k, r]) => [k, regelRe(r)]));
+
+/* ============================================================
+   Regel-Engine (Simulation der Erfassung)
+   ============================================================ */
+function auswerten(text) {
+  const hits = [], res = {};
+  for (const k of Object.keys(REGELN)) {
+    res[k] = [...text.matchAll(RE[k])];
+    res[k].forEach(m => hits.push({ i: m.index, len: m[0].length, feld: k }));
+  }
+  const pb = [];
+  for (const p of PERSONENBEZUG) {
+    for (const m of text.matchAll(p.re)) { pb.push({ art: p.name, treffer: m[0], i: m.index, len: m[0].length }); hits.push({ i: m.index, len: m[0].length, feld: "pb" }); }
+  }
+  const zaehlt = REGELN.reihenfolge.zaehlt;
+  const nSchritte = text.trim() ? 1 + res.reihenfolge.filter(m => zaehlt.includes(m[0].toLowerCase())).length : 0;
+  const w = k => uniq(res[k].map(m => m[0].toLowerCase())).map(x => res[k].find(m => m[0].toLowerCase() === x)[0]);
+  const f = {};
+  if (res.ausloeser.length) f.ausloeser = { anzeige: gross(res.ausloeser[0][0].toLowerCase()), treffer: w("ausloeser") };
+  if (res.rolle.length) f.rolle = { anzeige: w("rolle").map(gross).join(", "), treffer: w("rolle") };
+  if (nSchritte >= SCHRITTE_MIN) f.schritte = { anzeige: nSchritte + " Schritte", treffer: w("reihenfolge") };
+  if (res.ergebnis.length || res.dokument.length) f.ergebnis = { anzeige: uniq(res.ergebnis.concat(res.dokument).map(m => m[0])).join(", "), treffer: uniq(res.ergebnis.concat(res.dokument).map(m => m[0])) };
+  if (res.ausnahme.length) f.ausnahme = { anzeige: w("ausnahme").map(gross).join(", "), treffer: w("ausnahme") };
+  return { f, hits, pb, nSchritte, rollen: w("rolle").map(gross), dokumente: uniq(res.dokument.map(m => gross(m[0].toLowerCase()))).map(x => res.dokument.find(m => gross(m[0].toLowerCase()) === x)[0]) };
+}
+
+/* Schritt 2: Prüfung. Reihenfolge: Personenbezug, Vollständigkeit, sonst weiter. */
+function bewerten(ev) {
+  const gefunden = PFLICHT.filter(k => ev.f[k]);
+  const fehlend = PFLICHT.filter(k => !ev.f[k]);
+  const vollst = gefunden.length / PFLICHT.length;
+  const gruende = [];
+  let code;
+  if (ev.pb.length) {
+    code = "stopp";
+    gruende.push(`Der Text enthält mögliche personenbezogene Angaben: ${uniq(ev.pb.map(x => x.art)).join(", ")}.`);
+    gruende.push("Keine Verarbeitung in dieser Demo, Datenklasse C. Es entstehen weder Rückfragen noch eine Beschreibung.");
+    gruende.push("In einer echten Umsetzung gehören solche Angaben nicht in Stichpunkte für eine Arbeitsanweisung. Ob und wie sie verarbeitet werden dürfen, klären Datenschutz und Fachbereich vorher.");
+  } else if (vollst < Q.VOLLST_MIN) {
+    code = "rueckfrage";
+    gruende.push(`Vollständigkeit ${pct(vollst)} liegt unter ${pct(Q.VOLLST_MIN)}. Es fehlen: ${fehlend.map(k => FELD[k]).join(", ")}.`);
+    gruende.push("Die Fachkraft ergänzt ihre Stichpunkte, danach wird neu ausgewertet.");
+  } else {
+    code = "weiter";
+    gruende.push(`Vollständigkeit ${pct(vollst)}, kein Personenbezug erkannt.`);
+    if (fehlend.length) gruende.push(`Noch offen, vor der Freigabe zu klären: ${fehlend.map(k => FELD[k]).join(", ")}.`);
+    gruende.push("Die Stichpunkte reichen für einen Entwurf. Die Fachkraft prüft ihn und gibt frei.");
+  }
+  const fragen = code === "stopp" ? [] : fehlend.map(k => RUECKFRAGEN[k]);
+  return { code, vollst, gefunden, fehlend, gruende, fragen };
+}
+
+function neuAuswerten() {
+  S.ev = auswerten(S.text);
+  S.q = bewerten(S.ev);
+  S.stale = false;
+  S.freigegeben = false;
+}
+function chooseCase(id) {
+  S.caseId = id; S.text = CASES[id].text;
+  neuAuswerten();
+  S.ein = Object.assign({}, EIN_START);
+}
+
+/* Schritt 3: Beschreibung aus den Stichpunkten, ohne Inhalte zu ergänzen */
+function stichpunkte(text) {
+  return text.split(/\n|(?<=[.!?;])\s+/).map(s => s.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, "").replace(/[.;]+$/, "").trim()).filter(Boolean);
+}
+const START_RE = new RegExp("^(?:" + REGELN.reihenfolge.woerter.map(reEsc).join("|") + ")(?!\\p{L})[,:]?\\s*", "iu");
+function beschreibung(ev) {
+  const teile = stichpunkte(S.text);
+  let ausloeser = "", ergebnis = "";
+  const ablauf = [], ausnahmen = [];
+  for (const t of teile) {
+    if (/^Ergebnis(?!\p{L})\s*:?/iu.test(t)) { ergebnis = t.replace(/^Ergebnis\s*:?\s*/i, ""); continue; }
+    if (t.search(RE.ausnahme) >= 0) {
+      const p = t.split(/,?\s*\bsonst\b[,:]?\s*/i);
+      if (p[0].trim()) ausnahmen.push(gross(p[0].trim()));
+      if (p[1] && p[1].trim()) ablauf.push(gross(p[1].trim().replace(START_RE, "")));
+      continue;
+    }
+    if (!ausloeser && t.search(RE.ausloeser) >= 0) {
+      const k = t.indexOf(":");
+      if (k > 0) { ausloeser = t.slice(0, k).trim(); const r = t.slice(k + 1).trim(); if (r) ablauf.push(gross(r.replace(START_RE, ""))); }
+      else ausloeser = t;
+      continue;
+    }
+    ablauf.push(gross(t.replace(START_RE, "")));
+  }
+  const offen = "nicht angegeben, vor der Freigabe klären";
+  const rollen = ev.rollen;
+  const checkliste = ablauf.slice();
+  if (ausnahmen.length) checkliste.push("Ausnahmen geprüft");
+  if (ergebnis) checkliste.push("Ergebnis dokumentiert: " + ergebnis);
+  return {
+    titel: caseTitel(),
+    zweck: `Dieser Ablauf hält fest, wie „${caseTitel()}“ bei der ${FIRMA} durchgeführt wird, damit er unabhängig von einzelnen Personen nachvollziehbar bleibt.`,
+    geltung: `${FIRMA}. Beteiligte Bereiche: ${rollen.length ? rollen.join(", ") : offen}.`,
+    verantwortlich: rollen.length ? rollen[0] + (rollen.length > 1 ? ` (beteiligt: ${rollen.slice(1).join(", ")})` : "") : offen,
+    ausloeser: ausloeser || offen,
+    ablauf, ergebnis, ausnahmen,
+    dokumente: ev.dokumente,
+    checkliste
+  };
+}
+
+/* Schritt 5: reine Rechnung aus den Eingaben */
+function rechnung(e) {
+  const h = m => e.n * m / 60;
+  const ohneErst = h(e.a), mitErst = h(e.b), pflege = h(e.p);
+  return { ohneErst, mitErst, pflege, ohneSumme: ohneErst + pflege, mitSumme: mitErst + pflege, diff: (ohneErst + pflege) - (mitErst + pflege) };
+}
+
+/* ============================================================
+   Darstellung
+   ============================================================ */
+const NAV = ["Start", "1 Erfassen", "2 Prüfen", "3 Beschreibung", "4 Risiko", "5 Einführung", "Ergebnis"];
+const TITEL = [
+  "",
+  "Schritt 1: Erfassen, was die Fachkraft notiert hat",
+  "Schritt 2: Prüfen, wie geht es weiter?",
+  "Schritt 3: Beschreibung als Entwurf",
+  "Schritt 4: Risiko und Datenschutz bewerten",
+  "Schritt 5: Einführung planen und rechnen"
+];
+const LEAD = [
+  "",
+  "Eine Fachkraft hat Stichpunkte notiert. Regeln suchen darin Auslöser, Rolle, Schritte, Ergebnis und Ausnahme. Was gefunden wurde, ist markiert. Was fehlt, steht als „nicht gefunden“ da. Sie können den Text ändern und neu auswerten.",
+  "Sind die Stichpunkte vollständig genug, und enthalten sie Angaben zu Personen? Das Ergebnis ist eine Ampel mit Begründung.",
+  "Aus den Stichpunkten entsteht ein Entwurf in festem Format. Er enthält nur, was in den Stichpunkten steht. Erst die Fachkraft gibt ihn frei.",
+  "Welche Wege zur Wissenssicherung gibt es, und was spricht jeweils dafür oder dagegen? Die Einschätzungen sind Hypothesen, keine Messung.",
+  "Wie werden Mitarbeiter eingewiesen, wie kommt Rückmeldung zurück, wer pflegt die Beschreibungen? Dazu eine einfache Rechnung mit Ihren Zahlen."
+];
+
+/* Welche Schritte sind erreichbar? 4 und 5 sind unabhängig vom Fall. Schritt 3 nur bei "Weiter". */
+function erreichbar(i) {
+  if (i === 0) return true;
+  if (!S.caseId) return false;
+  if (i === 1) return true;
+  if (!S.ev || S.stale) return false;
+  if (i === 3) return S.q.code === "weiter";
+  return true;
+}
+const naechster = n => n === 2 ? (S.q.code === "weiter" ? 3 : 4) : n + 1;
+const vorheriger = n => n === 4 ? (S.q.code === "weiter" ? 3 : 2) : n - 1;
+
+function renderProgress() {
+  $("#progress").innerHTML = NAV.map((n, i) =>
+    `<li><button type="button" data-go="${i}" ${erreichbar(i) ? "" : "disabled"} class="${i < S.screen && erreichbar(i) ? "done" : ""}" ${i === S.screen ? 'aria-current="step"' : ""}>${esc(n)}</button></li>`
+  ).join("");
+}
+function go(i) {
+  S.screen = i;
+  render();
+  $("#main").focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function render() {
+  renderProgress();
+  const m = $("#main");
+  if (S.screen === 0) m.innerHTML = viewStart();
+  else if (S.screen <= 5) m.innerHTML = viewStep(S.screen);
+  else m.innerHTML = viewErgebnis();
+  document.title = (S.screen === 0 ? "Start" : NAV[S.screen]) + " | Von Stichpunkten zur Arbeitsanweisung";
+}
+function navButtons(back, next, nextLabel, nextDisabled) {
+  return `<div class="navbtns">
+    ${back !== null ? `<button type="button" class="btn sec" data-go="${back}">Zurück</button>` : "<span></span>"}
+    ${next !== null ? `<button type="button" class="btn" data-go="${next}" ${nextDisabled ? "disabled" : ""}>${esc(nextLabel)}</button>` : ""}
+  </div>`;
+}
+const kiHead = t => `<h3>${esc(t)} <span class="simbadge">Simulation</span></h3>`;
+const regeln = inhalt => `<details class="rules"><summary>So entscheidet die Demo (für Fachbereich und IT)</summary>${inhalt}</details>`;
+const muster = re => `<span class="rule">${esc(re.source)}</span>`;
+const code = t => `<span class="rule">${esc(t)}</span>`;
+const chip = (t, ton) => `<span class="chip t${ton}">${esc(t)}</span>`;
+const ol = a => `<ol>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
+
+/* ---------- Start ---------- */
+function viewStart() {
+  const cards = Object.entries(CASES).map(([id, c]) =>
+    `<button type="button" class="case" data-case="${id}" aria-pressed="${S.caseId === id}">
+      <span class="tag">${esc(c.tag)}</span><strong>${esc(c.titel)}</strong><span class="d">${esc(c.kurz)}</span></button>`).join("");
+  return `
+  <h2>Worum es geht</h2>
+  <p class="lead">Erfahrene Fachkräfte tragen viel Wissen im Kopf. Die ${esc(FIRMA)} möchte es sichern, bevor es verloren geht. Eine Fachkraft notiert Stichpunkte, daraus entsteht, mit Prüfung und Freigabe, eine Arbeitsanweisung.
+  Sie spielen das in fünf Schritten an erfundenen Fällen durch. Dauer etwa 5 bis 10 Minuten.</p>
+  <div class="grid3" style="margin-bottom:14px">
+    <div class="panel mensch" style="margin:0"><h3>Der Mensch entscheidet</h3>Die Demo bereitet vor. Freigaben gibt immer die Fachkraft.</div>
+    <div class="panel ki" style="margin:0">${kiHead("KI-Schritte")}Feste Regeln statt Sprachmodell, offen angezeigt. Keine echten Daten, nichts wird gespeichert.</div>
+    <div class="panel lean" style="margin:0"><h3>Zwei Ebenen</h3>Kurze Texte für den Überblick. Je Schritt aufklappbar: „So entscheidet die Demo“ mit Regeln und Schwellenwerten.</div>
+  </div>
+  <h3>Fall wählen</h3>
+  <div class="grid3">${cards}</div>
+  <p class="note" style="margin-top:14px">Die Demo zeigt ein Vorgehen, nicht Erfahrung in einem bestimmten Unternehmen. Alle Fälle, Firmen und Zahlen sind erfunden.</p>
+  ${navButtons(null, 1, "Durchlauf starten", !S.caseId)}`;
+}
+
+/* ---------- Schritte ---------- */
+function viewStep(n) {
+  let body = "";
+  if (n === 1) body = stepErfassen();
+  if (n === 2) body = stepPruefen();
+  if (n === 3) body = stepBeschreibung();
+  if (n === 4) body = stepRisiko();
+  if (n === 5) body = stepEinfuehrung();
+  const next = n === 5 ? 6 : naechster(n);
+  const nextLabel = n === 5 ? "Zum Ergebnis" : "Weiter zu " + NAV[next].replace(/^\d /, "");
+  const blocked = n === 1 && (S.stale || !S.text.trim());
+  return `<h2>${esc(TITEL[n])}</h2><p class="lead">${esc(LEAD[n])}</p>${body}${navButtons(n === 1 ? 0 : vorheriger(n), next, nextLabel, blocked)}`;
+}
+
+/* Text mit markierten Treffern */
+function markiert(text, hits) {
+  const hs = hits.slice().sort((a, b) => a.i - b.i || b.len - a.len);
+  let out = "", pos = 0;
+  for (const h of hs) {
+    if (h.i < pos) continue;
+    out += esc(text.slice(pos, h.i)) + `<mark class="hl${h.feld === "pb" ? " pb" : ""}">${esc(text.slice(h.i, h.i + h.len))}<small>${esc(KURZ[h.feld])}</small></mark>`;
+    pos = h.i + h.len;
+  }
+  return out + esc(text.slice(pos));
+}
+
+function feldZeile(k) {
+  const v = S.ev.f[k];
+  let hinweis = "";
+  if (k === "schritte") hinweis = `${S.ev.nSchritte} erkannt, mindestens ${SCHRITTE_MIN} nötig`;
+  return `<tr><th scope="row" style="font-weight:600">${esc(FELD[k])}<span class="pfl">Pflichtfeld</span></th>
+    <td>${v ? `<span class="ok">gefunden</span> ${esc(v.anzeige)}` : `<span class="nf">nicht gefunden</span>`}${hinweis ? `<span class="pfl">${esc(hinweis)}</span>` : ""}</td>
+    <td class="tr">${v && v.treffer.length ? "„" + v.treffer.map(esc).join("“, „") + "“" : ""}</td></tr>`;
+}
+
+function erfassenOut() {
+  const ev = S.ev;
+  if (!ev) return "";
+  const mail = `<div class="card"><h3>Stichpunkte, markiert</h3>
+      <div class="mail">${S.text.trim() ? markiert(S.text, ev.pb.length ? ev.hits.filter(h => h.feld === "pb") : ev.hits) : '<span class="hint">Noch kein Text.</span>'}</div>
+      <p class="hint">Markiert sind Textstellen, die eine Regel erkannt hat.</p></div>`;
+  if (ev.pb.length) {
+    return `<div class="grid2">${mail}
+      <div class="panel warn" style="margin:0 0 14px"><h3>Erfassung angehalten</h3>
+        <p style="margin:0 0 6px">Rot markiert sind mögliche Angaben zu Personen. Deshalb werden die Felder nicht ausgewertet.</p>
+        <p style="margin:0">Schritt 2 begründet den Stopp.</p></div></div>`;
+  }
+  const n = PFLICHT.filter(k => ev.f[k]).length;
+  const dok = ev.dokumente.length ? ev.dokumente.join(", ") : "keine erkannt";
+  return `<div class="grid2">${mail}
+    <div class="panel ki" style="margin:0 0 14px">${kiHead("Erkannte Felder")}
+      <p style="margin:0 0 6px"><b>${n} von ${PFLICHT.length} Pflichtfeldern gefunden.</b></p>
+      <div class="scroll"><table class="ft"><thead><tr><th scope="col">Feld</th><th scope="col">Wert</th><th scope="col" class="tr">Treffer im Text</th></tr></thead>
+      <tbody>${PFLICHT.map(feldZeile).join("")}</tbody></table></div>
+      <p class="hint">Dokumente und Systeme (nicht Pflicht): ${esc(dok)}</p>
+      <p class="hint">In einer echten Lösung würde hier ein Sprachmodell lesen. Die Demo nutzt feste Regeln.</p>
+    </div></div>`;
+}
+
+function regelListe(k) {
+  const r = REGELN[k];
+  const teile = [];
+  if (r.woerter) teile.push(r.woerter.map(w => code(w)).join(" "));
+  if (r.kerne) teile.push("jedes Wort mit dem Wortteil: " + r.kerne.map(w => code(w)).join(" "));
+  return `<li><b>${esc(r.name)}</b>: ${teile.join("; ")}${r.endung ? " (mit Endung s, n, e oder en)" : ""}</li>`;
+}
+
+function stepErfassen() {
+  return `<div class="card">
+      <label class="f" for="freitext" style="margin-top:0">Stichpunkte der Fachkraft (änderbar)</label>
+      <textarea id="freitext" maxlength="2000" data-freitext>${esc(S.text)}</textarea>
+      <p class="hint">Der Text bleibt in diesem Browserfenster. Nach einer Änderung bitte neu auswerten.</p>
+      <p style="margin:10px 0 0"><button type="button" class="btn" id="auswerten-btn" data-auswerten>Auswerten</button>
+      <span id="stale" class="hint" role="status" style="margin-left:10px">${S.stale ? "Der Text wurde geändert. Bitte neu auswerten." : ""}</span></p></div>
+    <div class="panel hinw"><b>Hinweis:</b> Die regelbasierte Erkennung findet nur, was in den Regeln steht. Ein anders formulierter Text kann unvollständig ausgewertet werden. Die Regeln sehen Sie unten unter „So entscheidet die Demo“.</div>
+    <div id="erfassen-out" aria-live="polite">${erfassenOut()}</div>
+  ${regeln(`
+    <p style="margin:0">Fünf Pflichtfelder: ${PFLICHT.map(k => FELD[k]).join(", ")}. Jedes ist entweder gefunden oder nicht gefunden.</p>
+    <h4>Suchbegriffe</h4><ul>${Object.keys(REGELN).map(regelListe).join("")}</ul>
+    <h4>Pflichtfeld „Schritte“</h4><ul>
+      <li>Schritte = 1 plus die Zahl der Wörter ${REGELN.reihenfolge.zaehlt.map(w => code(w)).join(" ")} im Text. „zuerst“ wird markiert, zählt aber nicht mit.</li>
+      <li>Gefunden ab ${SCHRITTE_MIN} Schritten.</li></ul>
+    <h4>Pflichtfeld „Ergebnis oder Dokument“</h4><ul><li>Gefunden, wenn mindestens ein Ergebnis-Begriff oder ein Dokument-Begriff vorkommt.</li></ul>
+    <p class="hint">Rot markierte Stellen sind mögliche Angaben zu Personen. Die Regeln dafür stehen in Schritt 2.</p>`)}`;
+}
+
+function rueckfrageEntwurf(q) {
+  return `Betreff: Rückfragen zu „${caseTitel()}“
+
+Guten Tag,
+
+vielen Dank für Ihre Stichpunkte. Damit daraus eine Arbeitsanweisung entstehen kann, benötigen wir noch folgende Angaben:
+
+${q.fragen.map((f, i) => (i + 1) + ". " + f).join("\n")}
+
+Vielen Dank
+Digitalisierung, ${FIRMA}`;
+}
+
+function stepPruefen() {
+  const q = S.q, e = ENTSCHEIDUNG[q.code], ev = S.ev;
+  const tile = (l, v, r) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r}</div></div>`;
+  let folge = "";
+  if (q.code === "rueckfrage") folge = `<div class="panel mensch"><h3>Rückfragen an die Fachkraft (Entwurf)</h3>
+    <div class="entwurf">${esc(rueckfrageEntwurf(q))}</div>
+    <p class="hint">Aus den fehlenden Pflichtfeldern erzeugt. Ein Mensch prüft und versendet. Die Demo versendet nichts.</p>
+    <p style="margin:10px 0 0"><button type="button" class="btn sec" data-go="1">Stichpunkte ergänzen und neu auswerten</button></p></div>`;
+  if (q.code === "stopp") folge = `<div class="panel warn"><h3>Gefundene Angaben</h3>
+    <ul style="margin:0;padding-left:20px">${uniq(ev.pb.map(x => x.art)).map(a => `<li>${esc(a)}</li>`).join("")}</ul>
+    <p class="hint" style="color:inherit">Die Angaben selbst werden hier nicht wiederholt.</p>
+    <p style="margin:10px 0 0"><button type="button" class="btn sec" data-go="1">Zurück zu den Stichpunkten</button></p></div>`;
+  if (q.code === "weiter") folge = `<div class="panel mensch"><h3>Nächster Schritt</h3>
+    <p style="margin:0">Aus den Stichpunkten entsteht ein Entwurf der Arbeitsanweisung. Die Fachkraft prüft ihn und gibt ihn frei.</p></div>`;
+  return `
+  <div class="ampel ${e.ampel}" role="status"><span class="dot" aria-hidden="true"></span><div>
+    <h3>Entscheidung: ${esc(e.titel)}</h3>
+    <ul style="margin:0;padding-left:18px">${q.gruende.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div></div>
+  <div class="grid4" style="margin-bottom:14px">
+    ${ev.pb.length ? tile("Vollständigkeit", "nicht bewertet", "Personenbezug geht vor") : tile("Vollständigkeit", pct(q.vollst), `${q.gefunden.length} von ${PFLICHT.length} Pflichtfeldern`)}
+    ${tile("Personenbezug", ev.pb.length ? "erkannt" : "keiner erkannt", ev.pb.length ? esc(ev.pb.length + " Treffer") : "nach den Regeln dieser Demo")}
+    ${tile("Datenklasse", ev.pb.length ? "C" : "B", ev.pb.length ? "personenbezogen, nicht verarbeitet" : "intern, Beispielannahme")}
+    ${tile("Schwelle", pct(Q.VOLLST_MIN), "darunter: Rückfragen")}
+  </div>
+  ${folge}
+  ${regeln(`
+    <h4>Entscheidung (Reihenfolge der Prüfung)</h4>
+    <ol>
+      <li>Personenbezug erkannt: „${esc(ENTSCHEIDUNG.stopp.titel)}“. Keine Rückfragen, keine Beschreibung.</li>
+      <li>Vollständigkeit unter ${pct(Q.VOLLST_MIN)}: „${esc(ENTSCHEIDUNG.rueckfrage.titel)}“, Entwurf der Rückfragen aus den fehlenden Feldern.</li>
+      <li>Sonst: „${esc(ENTSCHEIDUNG.weiter.titel)}“.</li>
+    </ol>
+    <p style="margin:0">Vollständigkeit = gefundene Pflichtfelder geteilt durch ${PFLICHT.length}. Bei ${PFLICHT.length} Feldern bedeutet ${pct(Q.VOLLST_MIN)}: Höchstens ein Feld darf fehlen.</p>
+    <h4>Personenbezug (jeder Treffer stoppt)</h4>
+    <ul>${PERSONENBEZUG.map(p => `<li><b>${esc(p.name)}</b>, zum Beispiel ${esc(p.beispiel)}<br>${muster(p.re)}</li>`).join("")}</ul>
+    <h4>Datenklassen (Beispielannahme dieser Demo, keine Vorgabe einer Firma oder Norm)</h4>
+    <ul>${DATENKLASSEN.map(d => `<li><b>${d.k}</b>: ${esc(d.text)}</li>`).join("")}</ul>
+    <p class="hint">Klasse C wird in dieser Demo nicht verarbeitet.</p>`)}`;
+}
+
+/* ---------- Schritt 3: Beschreibung ---------- */
+function beschreibungOut() {
+  const d = beschreibung(S.ev);
+  const frei = S.freigegeben;
+  const leer = "nicht angegeben, vor der Freigabe klären";
+  return `<div class="card" id="beschreibung">
+    <h3>Arbeitsanweisung: ${esc(d.titel)}</h3>
+    <dl class="kv">
+      <dt>Titel</dt><dd>${esc(d.titel)}</dd>
+      <dt>Zweck</dt><dd>${esc(d.zweck)}</dd>
+      <dt>Geltungsbereich</dt><dd>${esc(d.geltung)}</dd>
+      <dt>Verantwortlich</dt><dd>${esc(d.verantwortlich)}</dd>
+      <dt>Auslöser</dt><dd>${esc(d.ausloeser)}</dd>
+      <dt>Ablauf</dt><dd>${d.ablauf.length ? ol(d.ablauf) : esc(leer)}${d.ergebnis ? `<p style="margin:6px 0 0"><b>Ergebnis:</b> ${esc(d.ergebnis)}</p>` : ""}</dd>
+      <dt>Ausnahmen</dt><dd>${d.ausnahmen.length ? `<ul>${d.ausnahmen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : esc(leer)}</dd>
+      <dt>Dokumente und Systeme</dt><dd>${d.dokumente.length ? esc(d.dokumente.join(", ")) : esc(leer)}</dd>
+      <dt>Checkliste</dt><dd>${d.checkliste.length ? `<ul style="list-style:none;padding-left:0">${d.checkliste.map((x, i) => `<li><label><input type="checkbox" id="chk${i}"> ${esc(x)}</label></li>`).join("")}</ul>` : esc(leer)}</dd>
+      <dt>Version</dt><dd>${frei ? VERSION.frei : VERSION.entwurf}, Stand ${esc(heuteText())}</dd>
+      <dt>Status</dt><dd><span class="status ${frei ? "frei" : ""}">${frei ? "freigegeben" : "Entwurf"}</span></dd>
+    </dl>
+  </div>
+  <div class="panel mensch" id="freigabe-box" tabindex="-1">
+    <h3>Freigabe durch die Fachkraft</h3>
+    <p style="margin:0 0 8px">${frei ? "Die Fachkraft hat den Entwurf geprüft und freigegeben. Der Status steht jetzt auf „freigegeben“." : "Der Entwurf gilt erst nach Prüfung und Freigabe durch die Fachkraft."}</p>
+    <button type="button" class="btn" data-freigabe ${frei ? "disabled" : ""}>Freigeben (Fachkraft)</button>
+    <p class="hint">Die Demo speichert nirgends. Nach dem Schließen oder Neuladen des Fensters ist alles weg.</p>
+  </div>`;
+}
+function stepBeschreibung() {
+  if (S.q.code !== "weiter") return `<div class="panel warn">Für diesen Fall entsteht keine Beschreibung. Die Entscheidung in Schritt 2 lautet: ${esc(ENTSCHEIDUNG[S.q.code].titel)}.</div>`;
+  return `<div id="beschreibung-out">${beschreibungOut()}</div>
+  ${regeln(`
+    <h4>Festes Format</h4><ol>${BESCHREIBUNG_FELDER.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
+    <h4>Wie die Felder gefüllt werden</h4><ul>
+      <li>Der Entwurf übernimmt die Stichpunkte im Wortlaut und ergänzt keinen Inhalt. Fehlt eine Angabe, steht „nicht angegeben“.</li>
+      <li>Zeile mit Auslöser-Wort und Doppelpunkt: der Teil vor dem Doppelpunkt ist der Auslöser, der Rest der erste Schritt.</li>
+      <li>Wörter wie „dann“ oder „danach“ am Zeilenanfang werden im Ablauf weggelassen, die Reihenfolge bleibt.</li>
+      <li>Zeile mit Ausnahme-Wort: der Teil vor „sonst“ kommt unter Ausnahmen, der Teil nach „sonst“ in den Ablauf.</li>
+      <li>Zeile, die mit „Ergebnis“ beginnt: Ergebnis des Ablaufs. Die erste erkannte Rolle ist verantwortlich, weitere sind beteiligt.</li>
+      <li>Dokumente und Systeme: alle erkannten Dokument-Begriffe, doppelte entfallen.</li>
+      <li>Version ${VERSION.entwurf} bei „Entwurf“, ${VERSION.frei} nach der Freigabe.</li></ul>`)}`;
+}
+
+/* ---------- Schritt 4: Risiko ---------- */
+function stepRisiko() {
+  const karten = ANSAETZE.map((a, i) => `<div class="card uc"><h3>${i + 1}. ${esc(a.titel)} <span class="simbadge">Hypothese</span></h3><p class="art">${esc(a.art)}</p>
+      <div class="row"><b>Nutzen</b><div>${chip(STUFE[a.nutzen.s], a.nutzen.s === 3 ? 1 : 2)} <span class="s">${esc(a.nutzen.satz)}</span></div></div>
+      <div class="row"><b>Aufwand</b><div>${chip(STUFE[a.aufwand.s], a.aufwand.s === 1 ? 1 : a.aufwand.s === 2 ? 2 : 3)} <span class="s">${esc(a.aufwand.satz)}</span></div></div>
+      <div class="row"><b>Risiko</b><div>${chip(STUFE[a.risiko.s], a.risiko.s === 1 ? 1 : a.risiko.s === 2 ? 2 : 3)} <span class="s">${esc(a.risiko.satz)}</span></div></div>
+      <div class="row"><b>Datenklasse</b><div>${chip("Klasse " + a.daten.k, a.daten.ton)} <span class="s">${esc(a.daten.satz)}</span></div></div>
+      <div class="row"><b>KI-Verordnung</b><div>${chip(a.kivo.stufe, a.kivo.ton)} <span class="s">${esc(a.kivo.satz)}</span></div></div></div>`).join("");
+  return `<div class="grid2">${karten}</div>
+  <div class="reco">Meine Lesart: <b>${esc(LESART)}</b></div>
+  <p></p>
+  ${regeln(`
+    <ul><li>Stufen: ${STUFE.slice(1).join(", ")}. Beim Nutzen ist „hoch“ gut, bei Aufwand und Risiko ist „gering“ gut. Die Farbe der Marke folgt dieser Lesart.</li>
+      <li>Alle Einschätzungen sind Hypothesen des Autors für ein erfundenes Beispiel. Sie sind weder gemessen noch rechtlich geprüft.</li>
+      <li>Datenklassen: ${DATENKLASSEN.map(d => `${d.k} ${esc(d.text)}`).join(", ")}.</li>
+      <li>Es gibt keine Punkte und keinen Gesamtwert. Datenklasse und KI-Verordnung sind Bedingungen, die vor einem Pilot geklärt sein müssen.</li></ul>`)}`;
+}
+
+/* ---------- Schritt 5: Einführung ---------- */
+function einOut() {
+  const r = rechnung(S.ein);
+  const zeile = (l, a, b) => `<tr><th scope="row">${l}</th><td class="n">${a}</td><td class="n">${b}</td></tr>`;
+  const std = x => fmt(x) + " h";
+  const vergleich = Math.abs(r.diff) < 0.05 ? "In dieser Rechnung ist der Zeitaufwand mit und ohne Entwurfshilfe gleich."
+    : r.diff > 0 ? `Mit den eingegebenen Zahlen ergibt die Rechnung ${fmt(r.diff)} Stunden weniger mit Entwurfshilfe.`
+    : `Mit den eingegebenen Zahlen ergibt die Rechnung ${fmt(-r.diff)} Stunden mehr mit Entwurfshilfe.`;
+  return `<div class="scroll"><table><thead><tr><th scope="col">Stunden</th><th scope="col" class="n">Ohne Entwurfshilfe</th><th scope="col" class="n">Mit Entwurfshilfe</th></tr></thead><tbody>
+    ${zeile("Erstellung, einmalig", std(r.ohneErst), std(r.mitErst))}
+    ${zeile("Pflege je Jahr", std(r.pflege), std(r.pflege))}
+    ${zeile("Summe im ersten Jahr", `<b>${std(r.ohneSumme)}</b>`, `<b>${std(r.mitSumme)}</b>`)}
+  </tbody></table></div>
+  <p style="margin:10px 0 0"><b>${esc(vergleich)}</b> <span class="simbadge">Rechenergebnis, keine Prognose</span></p>
+  <p class="hint">Nicht eingerechnet: Einrichtung, Schulungszeit, Lizenzen und Betrieb. Die Zahlen stammen aus Beispielannahmen und Ihren Eingaben, nicht aus einer Messung.</p>`;
+}
+function stepEinfuehrung() {
+  const bausteine = BAUSTEINE.map(b => `<li class="card"><h3>${esc(b.titel)}</h3><p style="margin:0">${esc(b.text)}</p></li>`).join("");
+  const felder = EIN_FELDER.map(f => `<div class="row"><div><label class="f" for="ein-${f.k}">${esc(f.label)}</label></div>
+      <div><span class="bsp">Beispielannahme</span> <input type="number" id="ein-${f.k}" data-ein="${f.k}" min="0" max="${EIN_MAX}" step="1" value="${S.ein[f.k]}" inputmode="numeric" aria-label="${esc(f.label)} in ${esc(f.einheit)}"></div></div>`).join("");
+  return `<h3>Einweisung in drei Bausteinen</h3>
+  <ol class="bausteine grid3" style="margin-bottom:14px">${bausteine}</ol>
+  <div class="grid2">
+    <div class="panel lean" style="margin:0 0 14px"><h3>Rückmeldeschleife nach zwei Wochen</h3>${esc(RUECKMELDUNG)}</div>
+    <div class="panel lean" style="margin:0 0 14px"><h3>Pflegeaufwand</h3>${esc(PFLEGE)}</div>
+  </div>
+  <div class="card calc"><h3>Rechnung mit Ihren Zahlen</h3>
+    <p class="hint" style="margin-top:0">Die Startwerte sind Beispielannahmen. Ändern Sie sie nach Ihrer Erfahrung.</p>
+    ${felder}
+    <div id="ein-out" aria-live="polite" style="margin-top:16px">${einOut()}</div>
+  </div>
+  ${regeln(`
+    <ul><li>Erstellung einmalig = Anzahl Prozesse mal Minuten je Beschreibung, geteilt durch 60.</li>
+      <li>Pflege je Jahr = Anzahl Prozesse mal Pflegeminuten, geteilt durch 60. Die Pflege ist in beiden Spalten gleich.</li>
+      <li>Summe im ersten Jahr = Erstellung plus Pflege. Der Vergleich ist die Differenz der beiden Summen.</li>
+      <li>Startwerte (Beispielannahmen): ${EIN_FELDER.map(f => `${esc(f.label)}: ${EIN_START[f.k]}`).join("; ")}.</li>
+      <li>Eingaben werden auf 0 bis ${EIN_MAX} begrenzt. Es wird keine Einsparung behauptet und kein Vorher-Nachher gezeigt.</li></ul>`)}`;
+}
+
+/* ---------- Ergebnis ---------- */
+function viewErgebnis() {
+  const q = S.q, e = ENTSCHEIDUNG[q.code], r = rechnung(S.ein);
+  const status = q.code === "weiter" ? (S.freigegeben ? `Beschreibung ${VERSION.frei}, <b>freigegeben</b> durch die Fachkraft (Simulation).` : `Beschreibung ${VERSION.entwurf}, Status <b>Entwurf</b>, noch nicht freigegeben.`)
+    : q.code === "stopp" ? "Keine Beschreibung erstellt: Stopp wegen Personenbezug." : "Keine Beschreibung erstellt: Rückfragen sind offen.";
+  return `<h2>Ergebnis: ${esc(caseTitel())}</h2>
+  <p class="lead">Zusammenfassung Ihres Durchlaufs. <span class="simbadge">Simulation</span> Alle Werte stammen aus festen Regeln, Beispielannahmen und Ihren Eingaben.</p>
+  <div class="ampel ${e.ampel}"><span class="dot" aria-hidden="true"></span><div><h3>Entscheidung: ${esc(e.titel)}</h3>
+    <ul style="margin:0;padding-left:18px">${q.gruende.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Offene Rückfragen</h3>${q.fragen.length ? `<ol style="margin:0;padding-left:20px">${q.fragen.map(f => `<li>${esc(f)}</li>`).join("")}</ol>` : "<p style='margin:0'>Keine.</p>"}</div>
+    <div class="card"><h3>Status der Beschreibung</h3><p style="margin:0">${status}</p></div>
+    <div class="card"><h3>Risiko und Datenschutz</h3><p style="margin:0">${esc(LESART)} Alles Hypothesen.</p></div>
+    <div class="card"><h3>Einführung, Beispielrechnung</h3><p style="margin:0">${S.ein.n} Prozesse: im ersten Jahr ${fmt(r.ohneSumme)} Stunden ohne und ${fmt(r.mitSumme)} Stunden mit Entwurfshilfe. Beispielannahmen und Ihre Eingaben, keine Prognose.</p></div>
+  </div>
+  <div class="card"><h3>Was die Demo nicht zeigt</h3><ul style="margin:0;padding-left:20px">
+    <li>Kein Sprachmodell: Erfassung und Prüfung folgen festen Regeln.</li>
+    <li>Keine Erfahrung in einem Unternehmen: Es ist ein Vorgehen an erfundenen Fällen.</li>
+    <li>Keine Messung: Zeiten sind Annahmen, es gibt keine Aussage über eine Einsparung.</li>
+    <li>Keine echten Abläufe, Kunden oder Firmen. Nichts wird gespeichert.</li></ul></div>
+  <details class="about"><summary>Über diese Demo</summary>
+    <p>Ich habe die Demo mit Claude Code gebaut (Agentic Coding): eine einzelne HTML-Datei ohne Server, ohne externe Bibliotheken, ohne Cookies. Ihre Eingaben bleiben in diesem Browserfenster und sind nach dem Schließen weg.</p>
+    <p>Die „KI-Schritte“ sind feste Regeln, die Sie je Schritt aufklappen können. Ein Sprachmodell ist bewusst nicht eingebaut: Die Demo soll zeigen, wie ich ein solches Vorhaben angehe, und nichts vortäuschen. Eine echte Lösung bräuchte die Mitarbeit der Fachkräfte, eine Datenschutzprüfung, eine Einordnung nach EU-KI-Verordnung, die Einbindung von IT-Sicherheit und Mitbestimmung und einen Pilot mit Messung des Ist-Zustands.</p>
+    <p>Quellcode und Erklärung: <a href="${REPO_URL}">${esc(REPO_URL.replace("https://", ""))}</a></p>
+  </details>
+  <div class="navbtns"><button type="button" class="btn sec" data-go="5">Zurück</button>
+    <button type="button" class="btn sec" data-restart>Anderen Fall durchspielen</button></div>`;
+}
+
+/* ============================================================
+   Ereignisse
+   ============================================================ */
+function focusSel(sel) { const n = document.querySelector(sel); if (n) n.focus({ preventScroll: true }); }
+
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]");
+  if (g && !g.disabled) { go(+g.dataset.go); return; }
+  const c = e.target.closest("[data-case]");
+  if (c) { chooseCase(c.dataset.case); render(); focusSel(`[data-case="${c.dataset.case}"]`); return; }
+  if (e.target.closest("[data-auswerten]")) { neuAuswerten(); render(); focusSel("#auswerten-btn"); return; }
+  const fr = e.target.closest("[data-freigabe]");
+  if (fr && !fr.disabled) { S.freigegeben = true; $("#beschreibung-out").innerHTML = beschreibungOut(); focusSel("#freigabe-box"); return; }
+  if (e.target.closest("[data-restart]")) { S.caseId = null; S.ev = null; S.q = null; go(0); }
+});
+
+document.addEventListener("input", e => {
+  const el = e.target, d = el.dataset;
+  if ("freitext" in d) {
+    S.text = el.value; S.stale = true;
+    $("#stale").textContent = "Der Text wurde geändert. Bitte neu auswerten.";
+    const next = document.querySelector('.navbtns [data-go="2"], .navbtns [data-go="4"]'); if (next) next.disabled = true;
+    renderProgress();
+    return;
+  }
+  if (d.ein) {
+    const v = parseFloat(el.value);
+    S.ein[d.ein] = isFinite(v) && v >= 0 ? Math.min(v, EIN_MAX) : 0;
+    $("#ein-out").innerHTML = einOut();
+  }
+});
+
+$("#repoLink").href = REPO_URL;
+render();
+</script>
+</body>
+</html>
